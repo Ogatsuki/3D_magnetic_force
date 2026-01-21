@@ -1,0 +1,24 @@
+# 磁力シミュレーション パラメータ設定
+
+# 中心磁石（メイン磁石）
+main_magnet:
+  position: [0.0, 0.0, 0.0]     # 位置 [x, y, z] (m)
+  moment: [0.0, 0.0, 1.0]       # 磁気モーメント方向 (正規化)
+  strength: 1.0                  # 磁気モーメントの大きさ (A·m²)
+
+# テスト磁石
+test_magnet:
+  position: [0.5, 0.0, 0.0]     # 位置 [x, y, z] (m)
+  moment: [0.0, 0.0, 1.0]       # 磁気モーメント方向 (正規化)
+  strength: 0.1                  # 磁気モーメントの大きさ (A·m²)
+
+# 可視化設定
+visualization:
+  grid_range: 1.0                # グリッド範囲 (-range ~ +range) (m)
+  grid_points: 7                 # 各軸のグリッド点数
+  arrow_scale: 0.1               # 矢印のスケール
+  figure_size: [10, 8]           # 図のサイズ (inches)
+
+# 物理定数
+physics:
+  mu0_over_4pi: 1.0e-7           # μ₀/(4π) (T·m/A)
