@@ -1,27 +1,91 @@
-# 磁力シミュレーション
+# 🧲 3D Magnetic Force Simulator
 
-磁気双極子間の力を計算・可視化するシミュレーションプロジェクト。
+An interactive 3D visualization of magnetic dipole forces, built with Three.js.
 
-## セットアップ
+![demo](https://img.shields.io/badge/demo-live-brightgreen)
+![license](https://img.shields.io/badge/license-MIT-blue)
+
+## ✨ Features
+
+- **3D Interactive Visualization**: Real-time magnetic force simulation
+- **Bar Magnet Model**: N-pole (red) / S-pole (white) visualization
+- **Force Vector Display**: Shows the force acting on the test magnet
+- **Force Field Grid**: Visualize attraction (blue) / repulsion (red) patterns
+- **Adjustable Parameters**:
+  - Test magnet position (X, Y, Z)
+  - Test magnet orientation (θ, φ)
+  - Camera FOV (field of view)
+- **Camera Controls**: Rotate, zoom, and pan
+
+## 🚀 Quick Start
+
+### Local
+
+Simply open `app/index.html` in your browser:
 
 ```bash
-cd sim
-pip install -r requirements.txt
+open app/index.html
 ```
 
-## 使用方法
+### Docker (for Cloud Run)
 
 ```bash
-python src/magnetic_force.py
+docker build -t magnetic-sim .
+docker run -p 8080:8080 magnetic-sim
 ```
 
-## 物理モデル
+Then visit http://localhost:8080
 
-- 中心磁石: 原点に配置、z軸方向の磁気モーメント
-- テスト磁石: 任意の位置・向きに配置可能
-- 計算: 磁気双極子間の力（∇(m·B)）
+## 🎮 Controls
 
-## 出力
+| Action | Mouse/Key |
+|--------|-----------|
+| Rotate view | Left-click + drag |
+| Zoom | Scroll wheel |
+| Pan | Right-click + drag |
 
-- `results/figures/`: グラフ画像
-- `results/data/`: 数値データ
+## 📐 Physics Model
+
+This simulation uses the **magnetic dipole-dipole interaction** model:
+
+- **Magnetic field**: B(r) = (μ₀/4π) × [3(m·r̂)r̂ - m] / r³
+- **Force**: F = ∇(m_test · B)
+
+Where:
+- `m`: Magnetic moment vector
+- `r`: Position vector from source dipole
+- `μ₀`: Permeability of free space
+
+## 🛠️ Tech Stack
+
+- **Three.js**: 3D rendering
+- **ES Modules**: Modern JavaScript
+- **Pure HTML/CSS/JS**: No build step required
+
+## 📁 Project Structure
+
+```
+sim/
+├── app/
+│   └── index.html    # Main application (single file)
+├── src/              # Python simulation scripts
+├── config/           # Configuration files
+├── Dockerfile        # For Cloud Run deployment
+└── README.md
+```
+
+## 🌐 Deployment
+
+This app is ready for Cloud Run deployment:
+
+1. Build and push the Docker image
+2. Deploy to Cloud Run
+3. Access via the provided URL
+
+## 📝 License
+
+MIT License - Feel free to use and modify!
+
+## 🤝 Contributing
+
+Pull requests are welcome! For major changes, please open an issue first.

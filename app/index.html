@@ -353,6 +353,13 @@
                     </div>
                     <input type="range" id="fov" min="20" max="120" step="5" value="60">
                 </div>
+                <div class="checkbox-group" style="margin-top: 12px;">
+                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                        <input type="checkbox" id="show-grid" checked
+                            style="width: 18px; height: 18px; accent-color: #64b5f6;">
+                        <span>力場グリッドを表示</span>
+                    </label>
+                </div>
             </div>
 
             <div class="hint">
@@ -514,11 +521,15 @@
             return group;
         }
 
-        // 矢印ヘルパー（力ベクトル用）
+        // 矢印ヘルパー（力ベクトル用）- 太めの軸で視認性向上
         function createForceArrow() {
             const dir = new THREE.Vector3(0, 1, 0);
             const origin = new THREE.Vector3(0, 0, 0);
-            return new THREE.ArrowHelper(dir, origin, 0.3, 0x4caf50, 0.1, 0.05);
+            // headLength=0.12, headWidth=0.08 で見やすく
+            const arrow = new THREE.ArrowHelper(dir, origin, 0.3, 0x4caf50, 0.12, 0.08);
+            // 軸を太くするため、lineのmaterialを変更
+            arrow.line.material.linewidth = 3;
+            return arrow;
         }
 
         // 中心磁石（原点、Y+方向=z+方向を示す）
@@ -555,15 +566,16 @@
                     const dist = Math.sqrt(px * px + py * py + pz * pz);
                     if (dist < 0.15) continue;
 
-                    // 小さな矢印を作成
+                    // 小さな矢印を作成（少し太めに）
                     const arrow = new THREE.ArrowHelper(
                         new THREE.Vector3(0, 1, 0),
                         new THREE.Vector3(px, pz, py),  // Three.js座標
                         0.08,  // 長さ
                         0x88ccff,  // 薄い青
-                        0.03,  // ヘッド長
-                        0.02   // ヘッド幅
+                        0.04,  // ヘッド長（少し大きく）
+                        0.03   // ヘッド幅（少し大きく）
                     );
+                    arrow.line.material.linewidth = 2;
                     arrow.userData = { physicsPos: [px, py, pz] };
                     scene.add(arrow);
                     fieldArrows.push(arrow);
@@ -713,6 +725,15 @@
             fovVal.textContent = fov + '°';
             camera.fov = fov;
             camera.updateProjectionMatrix();
+        });
+
+        // グリッド表示切替
+        const showGridCheckbox = document.getElementById('show-grid');
+        showGridCheckbox.addEventListener('change', () => {
+            const visible = showGridCheckbox.checked;
+            fieldArrows.forEach(arrow => {
+                arrow.visible = visible;
+            });
         });
 
         // ========================================
