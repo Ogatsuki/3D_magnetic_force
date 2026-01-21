@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>磁力シミュレーション - Interactive 3D</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #e0e0e0;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        #app {
+            display: flex;
+            height: 100vh;
+        }
+
+        #canvas-container {
+            flex: 1;
+            position: relative;
+        }
+
+        #canvas {
+            display: block;
+        }
+
+        #controls {
+            width: 320px;
+            background: rgba(30, 30, 50, 0.95);
+            padding: 20px;
+            overflow-y: auto;
+            border-left: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        h1 {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            color: #64b5f6;
+            text-align: center;
+            padding-bottom: 15px;
+            border-bottom: 1px solid rgba(100, 181, 246, 0.3);
+        }
+
+        .section {
+            margin-bottom: 25px;
+        }
+
+        .section-title {
+            font-size: 0.9rem;
+            color: #90caf9;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .section-title::before {
+            content: '';
+            width: 4px;
+            height: 16px;
+            background: #64b5f6;
+            border-radius: 2px;
+        }
+
+        .slider-group {
+            margin-bottom: 12px;
+        }
+
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 4px;
+            font-size: 0.85rem;
+        }
+
+        .slider-value {
+            color: #4fc3f7;
+            font-family: 'Consolas', monospace;
+            min-width: 60px;
+            text-align: right;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: linear-gradient(90deg, #1e3a5f 0%, #2e5a8f 100%);
+            outline: none;
+            -webkit-appearance: none;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #64b5f6 0%, #42a5f5 100%);
+            box-shadow: 0 2px 8px rgba(100, 181, 246, 0.5);
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        .force-display {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            padding: 15px;
+            font-family: 'Consolas', monospace;
+        }
+
+        .force-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+
+        .force-row:last-child {
+            margin-bottom: 0;
+            padding-top: 8px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .force-label {
+            color: #a0a0a0;
+        }
+
+        .force-value {
+            color: #4caf50;
+            font-weight: bold;
+        }
+
+        .force-value.magnitude {
+            color: #ffb74d;
+            font-size: 1rem;
+        }
+
+        .legend {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            font-size: 0.85rem;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+        }
+
+        .legend-color.main {
+            background: #e53935;
+        }
+
+        .legend-color.test {
+            background: #2196f3;
+        }
+
+        .legend-color.force {
+            background: #4caf50;
+        }
+
+        .legend-color.repulsive {
+            background: #ff6666;
+        }
+
+        .legend-color.attractive {
+            background: #6699ff;
+        }
+
+        .hint {
+            font-size: 0.75rem;
+            color: #888;
+            margin-top: 20px;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 6px;
+            line-height: 1.5;
+        }
+
+        /* Loading overlay */
+        #loading {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #1a1a2e;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            transition: opacity 0.5s;
+        }
+
+        #loading.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 3px solid rgba(100, 181, 246, 0.2);
+            border-top-color: #64b5f6;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div id="loading">
+        <div class="spinner"></div>
+    </div>
+
+    <div id="app">
+        <div id="canvas-container">
+            <canvas id="canvas"></canvas>
+        </div>
+        <div id="controls">
+            <h1>🧲 磁力シミュレーション</h1>
+
+            <div class="section">
+                <div class="section-title">テスト磁石の位置</div>
+
+                <div class="slider-group">
+                    <div class="slider-label">
+                        <span>X (横)</span>
+                        <span class="slider-value" id="pos-x-val">0.50 m</span>
+                    </div>
+                    <input type="range" id="pos-x" min="-1" max="1" step="0.01" value="0.5">
+                </div>
+
+                <div class="slider-group">
+                    <div class="slider-label">
+                        <span>Y (奥行)</span>
+                        <span class="slider-value" id="pos-y-val">0.00 m</span>
+                    </div>
+                    <input type="range" id="pos-y" min="-1" max="1" step="0.01" value="0">
+                </div>
+
+                <div class="slider-group">
+                    <div class="slider-label">
+                        <span>Z (高さ)</span>
+                        <span class="slider-value" id="pos-z-val">0.00 m</span>
+                    </div>
+                    <input type="range" id="pos-z" min="-1" max="1" step="0.01" value="0">
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-title">テスト磁石の向き</div>
+
+                <div class="slider-group">
+                    <div class="slider-label">
+                        <span>θ (天頂角)</span>
+                        <span class="slider-value" id="theta-val">0°</span>
+                    </div>
+                    <input type="range" id="theta" min="0" max="180" step="1" value="0">
+                </div>
+
+                <div class="slider-group">
+                    <div class="slider-label">
+                        <span>φ (方位角)</span>
+                        <span class="slider-value" id="phi-val">0°</span>
+                    </div>
+                    <input type="range" id="phi" min="0" max="360" step="1" value="0">
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-title">力ベクトル</div>
+                <div class="force-display">
+                    <div class="force-row">
+                        <span class="force-label">Fx</span>
+                        <span class="force-value" id="force-x">0.00e+0 N</span>
+                    </div>
+                    <div class="force-row">
+                        <span class="force-label">Fy</span>
+                        <span class="force-value" id="force-y">0.00e+0 N</span>
+                    </div>
+                    <div class="force-row">
+                        <span class="force-label">Fz</span>
+                        <span class="force-value" id="force-z">0.00e+0 N</span>
+                    </div>
+                    <div class="force-row">
+                        <span class="force-label">|F| (大きさ)</span>
+                        <span class="force-value magnitude" id="force-mag">0.00e+0 N</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-title">凡例</div>
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="legend-color main"></div>
+                        <span>中心磁石 (z軸方向)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color test"></div>
+                        <span>テスト磁石</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color force"></div>
+                        <span>テスト磁石に働く力</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color repulsive"></div>
+                        <span>斥力（外向き）</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color attractive"></div>
+                        <span>引力（内向き）</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-title">表示設定</div>
+                <div class="slider-group">
+                    <div class="slider-label">
+                        <span>画角 (FOV)</span>
+                        <span class="slider-value" id="fov-val">60°</span>
+                    </div>
+                    <input type="range" id="fov" min="20" max="120" step="5" value="60">
+                </div>
+            </div>
+
+            <div class="hint">
+                💡 ヒント: ドラッグで視点回転、スクロールでズーム<br>
+                z軸上: 引力 / XY平面: 斥力
+            </div>
+        </div>
+    </div>
+
+    <!-- Three.js CDN with ES Module -->
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+        }
+    }
+    </script>
+
+    <script type="module">
+        // ========================================
+        // ESモジュールインポート
+        // ========================================
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        // ========================================
+        // 物理計算
+        // ========================================
+        const MU0_4PI = 1e-7; // μ₀/(4π)
+
+        /**
+         * 磁気双極子が作る磁場を計算
+         * @param {Array} r - 位置ベクトル [x, y, z]
+         * @param {Array} m - 磁気モーメント [mx, my, mz]
+         * @returns {Array} 磁場ベクトル [Bx, By, Bz]
+         */
+        function dipoleField(r, m) {
+            const rNorm = Math.sqrt(r[0] * r[0] + r[1] * r[1] + r[2] * r[2]);
+            if (rNorm < 1e-10) return [0, 0, 0];
+
+            const rHat = [r[0] / rNorm, r[1] / rNorm, r[2] / rNorm];
+            const mDotR = m[0] * rHat[0] + m[1] * rHat[1] + m[2] * rHat[2];
+
+            const factor = MU0_4PI / (rNorm * rNorm * rNorm);
+            return [
+                factor * (3 * mDotR * rHat[0] - m[0]),
+                factor * (3 * mDotR * rHat[1] - m[1]),
+                factor * (3 * mDotR * rHat[2] - m[2])
+            ];
+        }
+
+        /**
+         * テスト磁石に働く力を計算 (数値勾配)
+         * F = ∇(m_test · B)
+         * @param {Array} rTest - テスト磁石の位置
+         * @param {Array} mTest - テスト磁石の磁気モーメント
+         * @param {Array} mMain - 中心磁石の磁気モーメント
+         * @returns {Array} 力ベクトル [Fx, Fy, Fz]
+         */
+        function forceOnDipole(rTest, mTest, mMain) {
+            const delta = 1e-6;
+            const F = [0, 0, 0];
+
+            for (let i = 0; i < 3; i++) {
+                const rPlus = [...rTest];
+                rPlus[i] += delta;
+                const BPlus = dipoleField(rPlus, mMain);
+                const UPlus = mTest[0] * BPlus[0] + mTest[1] * BPlus[1] + mTest[2] * BPlus[2];
+
+                const rMinus = [...rTest];
+                rMinus[i] -= delta;
+                const BMinus = dipoleField(rMinus, mMain);
+                const UMinus = mTest[0] * BMinus[0] + mTest[1] * BMinus[1] + mTest[2] * BMinus[2];
+
+                F[i] = (UPlus - UMinus) / (2 * delta);
+            }
+
+            return F;
+        }
+
+        /**
+         * 球座標からデカルト座標へ変換
+         * @param {number} theta - 天頂角 (度)
+         * @param {number} phi - 方位角 (度)
+         * @returns {Array} 単位ベクトル [x, y, z]
+         */
+        function sphericalToCartesian(theta, phi) {
+            const thetaRad = theta * Math.PI / 180;
+            const phiRad = phi * Math.PI / 180;
+            return [
+                Math.sin(thetaRad) * Math.cos(phiRad),
+                Math.sin(thetaRad) * Math.sin(phiRad),
+                Math.cos(thetaRad)
+            ];
+        }
+
+        // ========================================
+        // Three.js セットアップ
+        // ========================================
+        const canvas = document.getElementById('canvas');
+        const container = document.getElementById('canvas-container');
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x1a1a2e);
+
+        const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 100);
+        camera.position.set(2, 1.5, 2);
+        camera.lookAt(0, 0, 0);
+
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.target.set(0, 0, 0);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.enablePan = true;
+        controls.panSpeed = 0.8;
+
+        // 照明
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+        scene.add(ambientLight);
+
+        const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+        directionalLight.position.set(5, 5, 5);
+        scene.add(directionalLight);
+
+        // グリッド
+        const gridHelper = new THREE.GridHelper(2, 10, 0x444444, 0x333333);
+        scene.add(gridHelper);
+
+        // 軸
+        const axesHelper = new THREE.AxesHelper(1.2);
+        scene.add(axesHelper);
+
+        // ========================================
+        // 磁石と力ベクトルの作成
+        // ========================================
+
+        // 棒磁石モデルを作成（N極=赤、S極=白）
+        function createBarMagnet(length = 0.3, width = 0.06) {
+            const group = new THREE.Group();
+
+            // N極（赤）- Y+方向
+            const nPole = new THREE.Mesh(
+                new THREE.BoxGeometry(width, length / 2, width),
+                new THREE.MeshPhongMaterial({ color: 0xe53935, emissive: 0x331111 })
+            );
+            nPole.position.y = length / 4;
+
+            // S極（白/灰）- Y-方向
+            const sPole = new THREE.Mesh(
+                new THREE.BoxGeometry(width, length / 2, width),
+                new THREE.MeshPhongMaterial({ color: 0xcccccc, emissive: 0x222222 })
+            );
+            sPole.position.y = -length / 4;
+
+            group.add(nPole, sPole);
+            return group;
+        }
+
+        // 矢印ヘルパー（力ベクトル用）
+        function createForceArrow() {
+            const dir = new THREE.Vector3(0, 1, 0);
+            const origin = new THREE.Vector3(0, 0, 0);
+            return new THREE.ArrowHelper(dir, origin, 0.3, 0x4caf50, 0.1, 0.05);
+        }
+
+        // 中心磁石（原点、Y+方向=z+方向を示す）
+        const mainMagnet = createBarMagnet(0.4, 0.08);
+        mainMagnet.position.set(0, 0, 0);
+        scene.add(mainMagnet);
+
+        // テスト磁石（位置・向き可変）
+        const testMagnet = createBarMagnet(0.25, 0.05);
+        scene.add(testMagnet);
+
+        // 力ベクトル（緑）- テスト磁石に働く力
+        const forceArrow = createForceArrow();
+        scene.add(forceArrow);
+
+        // ========================================
+        // 力ベクトル場（格子点）
+        // ========================================
+        const fieldArrows = [];
+        const GRID_SIZE = 5;  // 5x5x5 格子
+        const GRID_SPACING = 0.3;  // 格子間隔
+        const GRID_OFFSET = (GRID_SIZE - 1) * GRID_SPACING / 2;
+
+        // 格子点に矢印を配置
+        for (let ix = 0; ix < GRID_SIZE; ix++) {
+            for (let iy = 0; iy < GRID_SIZE; iy++) {
+                for (let iz = 0; iz < GRID_SIZE; iz++) {
+                    // 物理座標系での位置
+                    const px = ix * GRID_SPACING - GRID_OFFSET;
+                    const py = iy * GRID_SPACING - GRID_OFFSET;
+                    const pz = iz * GRID_SPACING - GRID_OFFSET;
+
+                    // 原点近くはスキップ（磁石と重なるため）
+                    const dist = Math.sqrt(px * px + py * py + pz * pz);
+                    if (dist < 0.15) continue;
+
+                    // 小さな矢印を作成
+                    const arrow = new THREE.ArrowHelper(
+                        new THREE.Vector3(0, 1, 0),
+                        new THREE.Vector3(px, pz, py),  // Three.js座標
+                        0.08,  // 長さ
+                        0x88ccff,  // 薄い青
+                        0.03,  // ヘッド長
+                        0.02   // ヘッド幅
+                    );
+                    arrow.userData = { physicsPos: [px, py, pz] };
+                    scene.add(arrow);
+                    fieldArrows.push(arrow);
+                }
+            }
+        }
+
+        // 力ベクトル場を更新する関数
+        function updateFieldVectors(mTestDir) {
+            const mTestStrength = 0.1;
+            const mTest = mTestDir.map(v => v * mTestStrength);
+            const mMain = [0, 0, 1.0];
+
+            fieldArrows.forEach(arrow => {
+                const r = arrow.userData.physicsPos;
+                const F = forceOnDipole(r, mTest, mMain);
+                const Fmag = Math.sqrt(F[0] * F[0] + F[1] * F[1] + F[2] * F[2]);
+
+                if (Fmag > 1e-20) {
+                    // 力の方向（物理→Three.js座標）
+                    const dir = new THREE.Vector3(F[0], F[2], F[1]).normalize();
+                    arrow.setDirection(dir);
+
+                    // 力の大きさに応じて長さと色を調整
+                    const logScale = Math.log10(Fmag + 1e-15);
+                    const length = Math.max(0.03, Math.min(0.15, (logScale + 12) * 0.012));
+                    arrow.setLength(length, length * 0.4, length * 0.3);
+
+                    // 引力（内向き）は青、斥力（外向き）は赤
+                    const rVec = new THREE.Vector3(r[0], r[2], r[1]);
+                    const dot = dir.dot(rVec.normalize());
+                    if (dot > 0) {
+                        // 外向き（斥力）= 赤
+                        arrow.setColor(0xff6666);
+                    } else {
+                        // 内向き（引力）= 青
+                        arrow.setColor(0x6699ff);
+                    }
+                    arrow.visible = true;
+                } else {
+                    arrow.visible = false;
+                }
+            });
+        }
+
+        // ========================================
+        // UI要素の取得
+        // ========================================
+        const posXSlider = document.getElementById('pos-x');
+        const posYSlider = document.getElementById('pos-y');
+        const posZSlider = document.getElementById('pos-z');
+        const thetaSlider = document.getElementById('theta');
+        const phiSlider = document.getElementById('phi');
+
+        const posXVal = document.getElementById('pos-x-val');
+        const posYVal = document.getElementById('pos-y-val');
+        const posZVal = document.getElementById('pos-z-val');
+        const thetaVal = document.getElementById('theta-val');
+        const phiVal = document.getElementById('phi-val');
+
+        const forceXEl = document.getElementById('force-x');
+        const forceYEl = document.getElementById('force-y');
+        const forceZEl = document.getElementById('force-z');
+        const forceMagEl = document.getElementById('force-mag');
+
+        // ========================================
+        // 更新関数
+        // ========================================
+        function updateSimulation() {
+            // スライダー値を取得
+            const posX = parseFloat(posXSlider.value);
+            const posY = parseFloat(posYSlider.value);
+            const posZ = parseFloat(posZSlider.value);
+            const theta = parseFloat(thetaSlider.value);
+            const phi = parseFloat(phiSlider.value);
+
+            // 表示値を更新
+            posXVal.textContent = posX.toFixed(2) + ' m';
+            posYVal.textContent = posY.toFixed(2) + ' m';
+            posZVal.textContent = posZ.toFixed(2) + ' m';
+            thetaVal.textContent = theta + '°';
+            phiVal.textContent = phi + '°';
+
+            // テスト磁石の位置と向き
+            const rTest = [posX, posY, posZ];
+            const mTestDir = sphericalToCartesian(theta, phi);
+            const mTestStrength = 0.1; // A·m²
+            const mTest = mTestDir.map(v => v * mTestStrength);
+
+            // 中心磁石（z軸方向、強さ1.0 A·m²）
+            const mMain = [0, 0, 1.0];
+
+            // テスト磁石の位置を更新（物理Z→Three.js Y）
+            testMagnet.position.set(posX, posZ, posY);
+
+            // テスト磁石の向きを更新（物理座標→Three.js座標）
+            // mTestDir: [x, y, z] → Three.js: (x, z, y)
+            const targetDir = new THREE.Vector3(mTestDir[0], mTestDir[2], mTestDir[1]).normalize();
+            const defaultDir = new THREE.Vector3(0, 1, 0); // 棒磁石のデフォルト方向
+            const quaternion = new THREE.Quaternion();
+            quaternion.setFromUnitVectors(defaultDir, targetDir);
+            testMagnet.quaternion.copy(quaternion);
+
+            // 力を計算
+            const F = forceOnDipole(rTest, mTest, mMain);
+            const Fmag = Math.sqrt(F[0] * F[0] + F[1] * F[1] + F[2] * F[2]);
+
+            // 力の表示を更新
+            forceXEl.textContent = F[0].toExponential(2) + ' N';
+            forceYEl.textContent = F[1].toExponential(2) + ' N';
+            forceZEl.textContent = F[2].toExponential(2) + ' N';
+            forceMagEl.textContent = Fmag.toExponential(2) + ' N';
+
+            // 力ベクトルの位置と向きを更新
+            forceArrow.position.set(posX, posZ, posY);
+
+            if (Fmag > 1e-15) {
+                const forceDir = new THREE.Vector3(F[0], F[2], F[1]).normalize();
+                forceArrow.setDirection(forceDir);
+
+                // 力の大きさに応じて矢印の長さを調整（対数スケール）
+                const logScale = Math.log10(Fmag + 1e-10);
+                const arrowLength = Math.max(0.1, Math.min(0.8, (logScale + 10) * 0.08));
+                forceArrow.setLength(arrowLength, arrowLength * 0.3, arrowLength * 0.15);
+                forceArrow.visible = true;
+            } else {
+                forceArrow.visible = false;
+            }
+
+            // 力ベクトル場を更新（テスト磁石と同じ向きで計算）
+            updateFieldVectors(mTestDir);
+        }
+
+        // ========================================
+        // イベントリスナー
+        // ========================================
+        [posXSlider, posYSlider, posZSlider, thetaSlider, phiSlider].forEach(slider => {
+            slider.addEventListener('input', updateSimulation);
+        });
+
+        // FOV（画角）スライダー
+        const fovSlider = document.getElementById('fov');
+        const fovVal = document.getElementById('fov-val');
+
+        fovSlider.addEventListener('input', () => {
+            const fov = parseFloat(fovSlider.value);
+            fovVal.textContent = fov + '°';
+            camera.fov = fov;
+            camera.updateProjectionMatrix();
+        });
+
+        // ========================================
+        // リサイズ処理
+        // ========================================
+        function onResize() {
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+
+            camera.aspect = width / height;
+            camera.updateProjectionMatrix();
+
+            renderer.setSize(width, height);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        }
+
+        window.addEventListener('resize', onResize);
+
+        // ========================================
+        // アニメーションループ
+        // ========================================
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        // ========================================
+        // 初期化
+        // ========================================
+        onResize();
+        updateSimulation();
+        animate();
+
+        // ローディング非表示
+        setTimeout(() => {
+            document.getElementById('loading').classList.add('hidden');
+        }, 500);
+    </script>
+</body>
+
+</html>
