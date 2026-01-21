@@ -1,91 +1,99 @@
-# 🧲 3D Magnetic Force Simulator
+# 🧲 3D 磁力シミュレーター
 
-An interactive 3D visualization of magnetic dipole forces, built with Three.js.
+磁気双極子間の力をリアルタイムで可視化するインタラクティブ3Dシミュレーションです。
 
 ![demo](https://img.shields.io/badge/demo-live-brightgreen)
-![license](https://img.shields.io/badge/license-MIT-blue)
+![license](https://img.shields.io/badge/license-GPL--3.0-blue)
 
-## ✨ Features
+## ✨ 特徴
 
-- **3D Interactive Visualization**: Real-time magnetic force simulation
-- **Bar Magnet Model**: N-pole (red) / S-pole (white) visualization
-- **Force Vector Display**: Shows the force acting on the test magnet
-- **Force Field Grid**: Visualize attraction (blue) / repulsion (red) patterns
-- **Adjustable Parameters**:
-  - Test magnet position (X, Y, Z)
-  - Test magnet orientation (θ, φ)
-  - Camera FOV (field of view)
-- **Camera Controls**: Rotate, zoom, and pan
+- **3Dインタラクティブ可視化**: リアルタイム磁力シミュレーション
+- **棒磁石モデル**: N極（赤）/ S極（白）で視覚的に表現
+- **力ベクトル表示**: テスト磁石に働く力を緑矢印で表示
+- **力場グリッド**: 引力（青）/ 斥力（赤）のパターンを可視化
+- **調整可能なパラメータ**:
+  - テスト磁石の位置 (X, Y, Z)
+  - テスト磁石の向き (θ, φ)
+  - カメラ画角 (FOV)
+- **カメラ操作**: 回転、ズーム、パン対応
 
-## 🚀 Quick Start
+## 🚀 クイックスタート
 
-### Local
+### ローカル実行
 
-Simply open `app/index.html` in your browser:
+`app/index.html` をブラウザで開くだけ：
 
 ```bash
 open app/index.html
 ```
 
-### Docker (for Cloud Run)
+### Docker（Cloud Run用）
 
 ```bash
 docker build -t magnetic-sim .
 docker run -p 8080:8080 magnetic-sim
 ```
 
-Then visit http://localhost:8080
+http://localhost:8080 にアクセス
 
-## 🎮 Controls
+## 🎮 操作方法
 
-| Action | Mouse/Key |
-|--------|-----------|
-| Rotate view | Left-click + drag |
-| Zoom | Scroll wheel |
-| Pan | Right-click + drag |
+| 操作 | マウス/キー |
+|------|-------------|
+| 視点回転 | 左クリック + ドラッグ |
+| ズーム | スクロールホイール |
+| パン | 右クリック + ドラッグ |
 
-## 📐 Physics Model
+## 📐 物理モデル
 
-This simulation uses the **magnetic dipole-dipole interaction** model:
+**磁気双極子間相互作用**モデルを使用：
 
-- **Magnetic field**: B(r) = (μ₀/4π) × [3(m·r̂)r̂ - m] / r³
-- **Force**: F = ∇(m_test · B)
+- **磁場**: B(r) = (μ₀/4π) × [3(m·r̂)r̂ - m] / r³
+- **力**: F = ∇(m_test · B)
 
-Where:
-- `m`: Magnetic moment vector
-- `r`: Position vector from source dipole
-- `μ₀`: Permeability of free space
+記号の意味：
+- `m`: 磁気モーメントベクトル
+- `r`: ソース双極子からの位置ベクトル
+- `μ₀`: 真空の透磁率
 
-## 🛠️ Tech Stack
+## 🛠️ 技術スタック
 
-- **Three.js**: 3D rendering
-- **ES Modules**: Modern JavaScript
-- **Pure HTML/CSS/JS**: No build step required
+- **Three.js**: 3Dレンダリング
+- **ES Modules**: モダンJavaScript
+- **純粋HTML/CSS/JS**: ビルド不要
 
-## 📁 Project Structure
+## 📁 プロジェクト構成
 
 ```
 sim/
 ├── app/
-│   └── index.html    # Main application (single file)
-├── src/              # Python simulation scripts
-├── config/           # Configuration files
-├── Dockerfile        # For Cloud Run deployment
+│   └── index.html    # メインアプリ（単一ファイル）
+├── src/              # Python計算スクリプト
+├── config/           # 設定ファイル
+├── Dockerfile        # Cloud Runデプロイ用
+├── nginx.conf        # Nginx設定
+├── DEPLOY.md         # デプロイ手順
 └── README.md
 ```
 
-## 🌐 Deployment
+## 🌐 デプロイ
 
-This app is ready for Cloud Run deployment:
+Cloud Runへのデプロイ対応済み：
 
-1. Build and push the Docker image
-2. Deploy to Cloud Run
-3. Access via the provided URL
+```bash
+gcloud run deploy magnetic-sim \
+  --source . \
+  --platform managed \
+  --region asia-northeast1 \
+  --allow-unauthenticated
+```
 
-## 📝 License
+詳細は [DEPLOY.md](./DEPLOY.md) を参照。
 
-MIT License - Feel free to use and modify!
+## 📝 ライセンス
 
-## 🤝 Contributing
+GPL-3.0 License
 
-Pull requests are welcome! For major changes, please open an issue first.
+## 🤝 コントリビュート
+
+プルリクエスト歓迎！大きな変更の場合は、まずIssueを作成してください。
